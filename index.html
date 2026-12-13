@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="SaveBite: reserve surplus campus cafeteria food at a lower price before it goes to waste. Prototype for BIK20803.">
+  <meta name="theme-color" content="#1E6B45">
+  <title>SaveBite · Campus Surplus Food</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E6B45'/%3E%3Cpath d='M9 18a7 7 0 0 0 14 0z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- skip link untuk user keyboard -->
+  <a class="skip-link" href="#app-main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#/browse" aria-label="SaveBite home">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M9 18a7 7 0 0 0 14 0z"/></svg>
+        <span>SaveBite</span>
+      </a>
+
+      <!-- tukar role: Student / Cafe (takde login, ikut matrix Dinie) -->
+      <div class="role-switch" role="group" aria-label="View as">
+        <button type="button" class="role-switch__btn" data-role="student" aria-pressed="true">Student</button>
+        <button type="button" class="role-switch__btn" data-role="cafe" aria-pressed="false">Cafe</button>
+      </div>
+
+      <button type="button" class="demo-chip" id="demo-open" aria-haspopup="dialog">
+        <span class="demo-chip__dot" aria-hidden="true"></span>
+        <span class="demo-chip__label">Demo</span>
+        <time class="demo-chip__time" id="demo-time"></time>
+      </button>
+    </div>
+  </header>
+
+  <!-- nav bawah (phone) / atas (desktop). Isi ikut role -->
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+
+  <main id="app-main" class="main" tabindex="-1">
+    <noscript><p class="notice">SaveBite needs JavaScript to run.</p></noscript>
+  </main>
+
+  <!-- toast untuk mesej pendek -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- panel demo: masa demo & reset -->
+  <dialog class="sheet" id="demo-sheet" aria-labelledby="demo-title">
+    <div class="sheet__head">
+      <h2 id="demo-title">Demo controls</h2>
+      <button type="button" class="icon-btn" id="demo-close" aria-label="Close demo controls">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="muted">This is a prototype. All cafes, food and orders are <strong>sample data</strong> saved only in this browser.</p>
+
+    <div class="field">
+      <span class="field__label">Demo time</span>
+      <p class="demo-now" id="demo-now"></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn--secondary" data-advance="15">+15 min</button>
+        <button type="button" class="btn btn--secondary" data-advance="30">+30 min</button>
+        <button type="button" class="btn btn--secondary" data-advance="60">+1 hour</button>
+      </div>
+      <button type="button" class="btn btn--ghost btn--block" id="demo-clock-reset">Set time back to 7:00 PM</button>
+    </div>
+
+    <div class="field field--danger">
+      <span class="field__label">Reset</span>
+      <p class="muted">Removes your orders and listings, and loads fresh sample data.</p>
+      <button type="button" class="btn btn--danger btn--block" id="demo-reset">Reset demo data</button>
+      <div class="confirm" id="demo-reset-confirm" hidden>
+        <p>Reset all demo data? This cannot be undone.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn--secondary" id="demo-reset-no">Keep data</button>
+          <button type="button" class="btn btn--danger" id="demo-reset-yes">Yes, reset</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="rules.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
