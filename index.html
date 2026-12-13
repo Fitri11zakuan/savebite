@@ -4,9 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="SaveBite: reserve surplus campus cafeteria food at a lower price before it goes to waste. Prototype for BIK20803.">
-  <meta name="theme-color" content="#1E6B45">
+  <meta name="theme-color" content="#018124">
   <title>SaveBite · Campus Surplus Food</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E6B45'/%3E%3Cpath d='M9 18a7 7 0 0 0 14 0z' fill='%23fff'/%3E%3C/svg%3E">
+  <!-- logo rasmi SaveBite (fail asal, cuma ruang putih luar dibuang) -->
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <!-- font: Plus Jakarta Sans. Kalau tak load, fallback ke font sistem -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,9 +21,8 @@
 
   <header class="topbar">
     <div class="topbar__inner">
-      <a class="brand" href="#/browse" aria-label="SaveBite home">
-        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M9 18a7 7 0 0 0 14 0z"/></svg>
-        <span>SaveBite</span>
+      <a class="brand" href="#/browse">
+        <img src="assets/logo.png" alt="SaveBite home" width="985" height="541">
       </a>
 
       <!-- tukar role: Student / Cafe (takde login, ikut matrix Dinie) -->

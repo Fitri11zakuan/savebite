@@ -69,7 +69,8 @@
     minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>',
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    drop: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
   };
 
   // ---------- toast ----------
@@ -142,11 +143,11 @@
 
   // ---------- skeleton ----------
 
-  // function untuk buat skeleton card (tunjuk masa "loading")
+  // function untuk buat skeleton (tunjuk masa "loading"), bentuk sama macam list sebenar
   function skeleton(n) {
-    let out = '<div class="page-head"><div class="sk sk--title"></div><div class="sk sk--line"></div></div><div class="grid" aria-hidden="true">';
+    let out = '<div class="page-head" aria-hidden="true"><div class="sk sk--h1"></div><div class="sk sk--line"></div></div><div class="sk-list skeleton" aria-hidden="true">';
     for (let i = 0; i < n; i++) {
-      out += '<div class="skeleton"><div class="sk sk--title"></div><div class="sk sk--short"></div><div class="sk sk--line"></div></div>';
+      out += '<div class="sk-row"><div class="sk sk--title"></div><div class="sk sk--short"></div><div class="sk sk--line"></div></div>';
     }
     return out + '</div><p class="sr-only" role="status">Loading</p>';
   }
@@ -260,23 +261,24 @@
     return '<span class="chip chip--success">Available</span>';
   }
 
-  // function untuk satu card makanan
-  function foodCard(l, now) {
+  // function untuk satu row makanan (dalam satu panel list, bukan kad berasingan)
+  // susunan: [nama + cafe] [masa + status] [harga], ikut law of proximity
+  function foodRow(l, now) {
     const c = S.cafe(l.cafeId);
     const p = R.currentPrice(l, now);
     const isBox = l.type === 'mystery';
     const was = !isBox && p.pct > 0 ? '<div class="price__was">' + rm(l.originalPrice) + '</div>' : '';
-    const label = isBox ? '<span class="chip chip--brand">Mystery box</span>' : (p.pct > 0 ? '<span class="chip chip--info">' + p.pct + '% off</span>' : '');
-    const next = !isBox && p.nextDrop ? '<p class="next-drop">Drops to ' + p.nextDrop.pct + '% off at ' + time(p.nextDrop.at) + '</p>' : '';
+    const label = isBox ? '<span class="chip chip--brand">Mystery box</span>' : (p.pct > 0 ? '<span class="chip chip--accent">' + p.pct + '% off</span>' : '');
+    const next = !isBox && p.nextDrop ? '<p class="next-drop">' + ICON.drop + 'Drops to ' + p.nextDrop.pct + '% off at ' + time(p.nextDrop.at) + '</p>' : '';
 
-    return '<a class="card" href="#/item/' + esc(l.id) + '">' +
-      '<div class="food__top"><div><h2 class="food__name">' + esc(l.name) + '</h2>' +
-      '<p class="food__cafe">' + esc(c.name) + ' · ' + esc(c.location) + '</p></div>' +
+    return '<a class="row" href="#/item/' + esc(l.id) + '">' +
+      '<div class="row__top"><div class="row__info"><h2 class="row__name">' + esc(l.name) + '</h2>' +
+      '<p class="row__cafe">' + esc(c.name) + ' · ' + esc(c.location) + '</p></div>' +
       '<div class="price"><div class="price__now">' + rm(p.price) + '</div>' + was + '</div></div>' +
-      '<div class="food__meta"><span>Cooked <strong>' + time(l.cookedAt) + '</strong></span>' +
+      '<div class="row__body"><div class="row__meta"><span>Cooked <strong>' + time(l.cookedAt) + '</strong></span>' +
       '<span>Collect by <strong>' + time(l.collectBy) + '</strong></span>' +
       '<span><strong>' + l.qtyLeft + '</strong> left</span></div>' +
-      '<div class="food__foot"><div>' + label + ' ' + listingChip(l, now) + '</div></div>' + next +
+      '<div class="row__tags">' + label + listingChip(l, now) + '</div>' + next + '</div>' +
       '</a>';
   }
 
@@ -294,11 +296,11 @@
       '<button type="button" class="segmented__btn" data-filter="' + f[0] + '" aria-pressed="' + (ui.filter === f[0]) + '">' + f[1] + '</button>').join('') + '</div>';
 
     const list = items.length
-      ? '<div class="grid">' + items.map(l => foodCard(l, now)).join('') + '</div>'
-      : '<div class="empty"><h3>Nothing available right now</h3><p>Cafes list surplus food near closing time. Check again later, or pre-order for tomorrow.</p></div>';
+      ? '<div class="list">' + items.map(l => foodRow(l, now)).join('') + '</div>'
+      : '<div class="empty"><h3>Nothing available right now</h3><p>Cafes list surplus food near closing time. Check again later, or pre-order for tomorrow.</p><a class="btn btn--secondary" href="#/preorder">Pre-order for tomorrow</a></div>';
 
     return {
-      html: '<div class="page-head"><h1>Surplus food near you</h1><p>Prices drop as collection time gets closer.</p></div>' + seg + list,
+      html: '<div class="page-head"><p class="eyebrow">' + dayLabel(now) + ' · ' + items.length + ' available</p><h1>Surplus food near you</h1><p>Prices drop as collection time gets closer.</p></div>' + seg + list,
       after: () => main.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
         ui.filter = b.dataset.filter; render();
       }))
@@ -334,7 +336,7 @@
       const collect = new Date(l.collectBy).getTime();
       const steps = [{ at: null, pct: 0 }].concat(l.drops.slice().sort((a, b) => b.minsBefore - a.minsBefore)
         .map(d => ({ at: new Date(collect - d.minsBefore * 60000), pct: d.pct })));
-      schedule = '<section class="section card" aria-labelledby="sched-h"><h2 id="sched-h">Price schedule</h2><ul class="schedule">' +
+      schedule = '<section class="panel" aria-labelledby="sched-h"><h2 id="sched-h">Price schedule</h2><ul class="schedule">' +
         steps.map((s, i) => {
           const start = s.at ? s.at.getTime() : 0;
           const nextStart = steps[i + 1] ? steps[i + 1].at.getTime() : Infinity;
@@ -347,27 +349,27 @@
         }).join('') + '</ul></section>';
     }
 
-    const info = '<section class="section card" aria-labelledby="info-h"><h2 id="info-h" class="sr-only">Food details</h2><dl class="dl">' +
+    const info = '<section class="section" style="margin-top:8px" aria-labelledby="info-h"><h2 id="info-h" class="sr-only">Food details</h2><dl class="dl">' +
       '<dt>Cafe</dt><dd>' + esc(c.name) + '</dd>' +
       '<dt>Location</dt><dd>' + esc(c.location) + '</dd>' +
       '<dt>Cooked at</dt><dd>' + time(l.cookedAt) + '</dd>' +
       '<dt>Collect by</dt><dd>' + time(l.collectBy) + '</dd>' +
       '<dt>Portions left</dt><dd>' + l.qtyLeft + '</dd></dl></section>';
 
-    const head = '<div class="page-head"><h1>' + esc(l.name) + '</h1>' +
+    const head = '<div class="detail-hero"><div class="page-head" style="margin-bottom:0"><p class="eyebrow">' + (isBox ? 'Mystery box' : 'Surplus meal') + '</p><h1>' + esc(l.name) + '</h1>' +
       (isBox ? '<p>' + esc(l.note || 'A surprise mix of today\'s surplus dishes.') + '</p>' : '<p>' + esc(c.name) + '</p>') + '</div>' +
       '<div class="detail-price"><span class="price__now">' + rm(p.price) + '</span>' +
-      (!isBox && p.pct ? '<span class="price__was">' + rm(l.originalPrice) + '</span><span class="chip chip--info">' + p.pct + '% off</span>' : '') +
-      (isBox ? '<span class="chip chip--brand">Fixed price</span>' : '') + '</div>' +
-      (!isBox && p.nextDrop ? '<p class="next-drop">Drops to ' + p.nextDrop.pct + '% off at ' + time(p.nextDrop.at) + '</p>' : '') +
-      '<div style="margin-top:8px">' + listingChip(l, now) + '</div>';
+      (!isBox && p.pct ? '<span class="price__was">' + rm(l.originalPrice) + '</span>' : '') + '</div>' +
+      (!isBox && p.nextDrop ? '<p class="next-drop">' + ICON.drop + 'Drops to ' + p.nextDrop.pct + '% off at ' + time(p.nextDrop.at) + '</p>' : '') +
+      '<div class="detail-tags">' + (!isBox && p.pct ? '<span class="chip chip--accent">' + p.pct + '% off now</span>' : '') +
+      (isBox ? '<span class="chip chip--brand">Fixed price</span>' : '') + listingChip(l, now) + '</div></div>';
 
     const cta = ok
       ? '<div class="cta-bar"><div class="cta-bar__inner">' +
         '<div class="qty-row"><span class="field__label">Quantity <span class="muted">(max ' + max + ')</span></span>' + stepper('qty-out', qty, max) + '</div>' +
         '<button type="button" class="btn btn--primary btn--lg btn--block" id="reserve-btn">Reserve · ' + rm(R.roundPrice(p.price * qty)) + '</button>' +
         '<p class="cta-bar__note">Pay at the cafe counter when you collect. Price is locked when you reserve.</p></div></div>'
-      : '<div class="notice notice--warning section">This item can no longer be reserved.</div>';
+      : '<div class="notice notice--warning" style="margin-top:16px">This item can no longer be reserved.</div>';
 
     return {
       cta: ok,
@@ -391,24 +393,24 @@
     const items = S.get().preorders.filter(p => new Date(p.pickupTo) > now)
       .sort((a, b) => new Date(a.pickupFrom) - new Date(b.pickupFrom));
 
-    const cards = items.map(p => {
+    const rows = items.map(p => {
       const c = S.cafe(p.cafeId);
       const st = R.preorderStatus(p, now);
       const left = p.maxQty - p.reservedQty;
       const chip = st === 'open' ? '<span class="chip chip--success">Order by ' + time(p.cutoff) + '</span>'
         : st === 'full' ? '<span class="chip chip--neutral">Fully booked</span>' : '<span class="chip chip--danger">Orders closed</span>';
-      const inner = '<div class="food__top"><div><h2 class="food__name">' + esc(p.name) + '</h2>' +
-        '<p class="food__cafe">' + esc(c.name) + '</p></div><div class="price"><div class="price__now">' + rm(p.price) + '</div></div></div>' +
-        '<div class="food__meta"><span>Pickup <strong>' + dayLabel(p.pickupFrom) + ', ' + time(p.pickupFrom) + ' to ' + time(p.pickupTo) + '</strong></span>' +
-        '<span><strong>' + left + '</strong> left</span></div><div class="food__foot">' + chip + '</div>';
+      const inner = '<div class="row__top"><div class="row__info"><h2 class="row__name">' + esc(p.name) + '</h2>' +
+        '<p class="row__cafe">' + esc(c.name) + '</p></div><div class="price"><div class="price__now">' + rm(p.price) + '</div></div></div>' +
+        '<div class="row__body"><div class="row__meta"><span>Pickup <strong>' + dayLabel(p.pickupFrom) + ', ' + time(p.pickupFrom) + ' to ' + time(p.pickupTo) + '</strong></span>' +
+        '<span><strong>' + left + '</strong> left</span></div><div class="row__tags">' + chip + '</div></div>';
       return st === 'open'
-        ? '<a class="card" href="#/preorder/' + esc(p.id) + '">' + inner + '</a>'
-        : '<div class="card" aria-disabled="true">' + inner + '</div>';
+        ? '<a class="row" href="#/preorder/' + esc(p.id) + '">' + inner + '</a>'
+        : '<div class="row is-disabled" aria-disabled="true">' + inner + '</div>';
     }).join('');
 
     return {
-      html: '<div class="page-head"><h1>Pre-order for tomorrow</h1><p>Order early so cafes cook only what is needed.</p></div>' +
-        (items.length ? '<div class="grid">' + cards + '</div>' : '<div class="empty"><h3>No pre-order menu yet</h3><p>Cafes post tomorrow\'s menu in the evening.</p></div>')
+      html: '<div class="page-head"><p class="eyebrow">Cook to order</p><h1>Pre-order for tomorrow</h1><p>Order early so cafes cook only what is needed.</p></div>' +
+        (items.length ? '<div class="list">' + rows + '</div>' : '<div class="empty"><h3>No pre-order menu yet</h3><p>Cafes post tomorrow\'s menu in the evening.</p></div>')
     };
   }
 
@@ -426,9 +428,9 @@
     const qty = Math.max(1, Math.min(ui.qty[key] || 1, max || 1));
     ui.qty[key] = qty;
 
-    const html = back + '<div class="detail-layout"><div><div class="page-head"><h1>' + esc(p.name) + '</h1><p>' + esc(c.name) + '</p></div>' +
-      '<div class="detail-price"><span class="price__now">' + rm(p.price) + '</span></div>' +
-      '<section class="section card"><h2 class="sr-only">Pre-order details</h2><dl class="dl">' +
+    const html = back + '<div class="detail-layout"><div><div class="detail-hero"><div class="page-head" style="margin-bottom:0"><p class="eyebrow">Pre-order</p><h1>' + esc(p.name) + '</h1><p>' + esc(c.name) + '</p></div>' +
+      '<div class="detail-price"><span class="price__now">' + rm(p.price) + '</span></div></div>' +
+      '<section class="section" style="margin-top:8px"><h2 class="sr-only">Pre-order details</h2><dl class="dl">' +
       '<dt>Pickup</dt><dd>' + dayLabel(p.pickupFrom) + '</dd>' +
       '<dt>Pickup time</dt><dd>' + time(p.pickupFrom) + ' to ' + time(p.pickupTo) + '</dd>' +
       '<dt>Order closes</dt><dd>' + dayLabel(p.cutoff) + ', ' + time(p.cutoff) + '</dd>' +
@@ -437,7 +439,7 @@
         ? '<div class="cta-bar"><div class="cta-bar__inner"><div class="qty-row"><span class="field__label">Quantity <span class="muted">(max ' + max + ')</span></span>' + stepper('pqty-out', qty, max) + '</div>' +
           '<button type="button" class="btn btn--primary btn--lg btn--block" id="preorder-btn">Pre-order · ' + rm(R.roundPrice(p.price * qty)) + '</button>' +
           '<p class="cta-bar__note">Pay at the counter when you collect tomorrow.</p></div></div>'
-        : '<div class="notice notice--warning section">Pre-orders for this item are closed.</div>') +
+        : '<div class="notice notice--warning" style="margin-top:16px">Pre-orders for this item are closed.</div>') +
       '</div></div>';
 
     return {
@@ -475,7 +477,7 @@
       html: '<div class="narrow"><div class="success-head"><span class="success-head__icon">' + ICON.check + '</span>' +
         '<h1>' + (isPre ? 'Pre-order confirmed' : 'Reserved') + '</h1><p class="muted">' + o.qty + ' × ' + esc(o.itemName) + '</p></div>' +
         '<p class="field__label" style="text-align:center;margin-bottom:8px">Your pickup code</p><div class="code" aria-label="Pickup code ' + o.code.split('').join(' ') + '">' + o.code + '</div>' +
-        '<section class="section card"><h2 style="margin-bottom:12px">How to collect</h2><ol class="steps">' +
+        '<section class="section panel"><h2 style="margin-bottom:12px">How to collect</h2><ol class="steps">' +
         '<li>Go to <strong>' + esc(c.name) + '</strong>, ' + esc(c.location) + ', ' + when + '.</li>' +
         '<li>Show this code at the counter.</li>' +
         '<li>Pay <strong>' + rm(o.total) + '</strong> at the counter.</li></ol></section>' +
@@ -495,25 +497,26 @@
       '<button type="button" class="segmented__btn" data-otab="active" aria-pressed="' + (ui.ordersTab === 'active') + '">Active (' + active.length + ')</button>' +
       '<button type="button" class="segmented__btn" data-otab="past" aria-pressed="' + (ui.ordersTab === 'past') + '">Past (' + past.length + ')</button></div>';
 
-    const cards = list.map(o => {
+    const rows = list.map(o => {
       const c = S.cafe(o.cafeId);
       const isPre = o.kind === 'preorder';
       const when = isPre ? dayLabel(o.pickupFrom) + ', ' + time(o.pickupFrom) + ' to ' + time(o.collectBy) : 'Collect by ' + time(o.collectBy);
-      const cancel = R.canCancel(o, now) ? '<button type="button" class="btn btn--secondary btn--sm" data-cancel="' + esc(o.id) + '">Cancel</button>' : '';
-      return '<div class="card"><div class="food__top"><div><h2 class="food__name">' + o.qty + ' × ' + esc(o.itemName) + '</h2>' +
-        '<p class="food__cafe">' + esc(c.name) + '</p></div><div class="price"><div class="price__now">' + rm(o.total) + '</div><div class="muted" style="font-size:.75rem">pay at counter</div></div></div>' +
-        '<div class="food__meta"><span>' + when + '</span></div>' +
-        '<div class="food__foot"><div>' + orderChip(o, now) + '</div>' +
-        (R.orderStatus(o, now) === 'reserved' ? '<a class="code code--sm" href="#/order/' + esc(o.id) + '" aria-label="Show pickup code ' + o.code + '">' + o.code + '</a>' : '') +
-        '</div>' + (cancel ? '<div class="food__foot">' + cancel + '</div>' : '') + '</div>';
+      const active = R.orderStatus(o, now) === 'reserved';
+      const cancel = R.canCancel(o, now) ? '<button type="button" class="btn btn--secondary btn--sm" data-cancel="' + esc(o.id) + '">Cancel order</button>' : '';
+      const code = active ? '<a class="code code--sm" href="#/order/' + esc(o.id) + '" aria-label="Show pickup code ' + o.code + '">' + o.code + '</a>' : '';
+      return '<div class="row"><div class="row__top"><div class="row__info"><h2 class="row__name">' + o.qty + ' × ' + esc(o.itemName) + '</h2>' +
+        '<p class="row__cafe">' + esc(c.name) + '</p></div><div class="price"><div class="price__now">' + rm(o.total) + '</div><div class="price__note">pay at counter</div></div></div>' +
+        '<div class="row__body"><div class="row__meta"><span>' + when + '</span></div>' +
+        '<div class="row__tags">' + orderChip(o, now) + '</div>' +
+        (code || cancel ? '<div class="row__actions">' + code + cancel + '</div>' : '') + '</div></div>';
     }).join('');
 
     const empty = ui.ordersTab === 'active'
-      ? '<div class="empty"><h3>No active orders</h3><p>Reserve surplus food or pre-order for tomorrow.</p><p style="margin-top:12px"><a class="btn btn--primary" href="#/browse">Browse food</a></p></div>'
-      : '<div class="empty"><h3>No past orders yet</h3></div>';
+      ? '<div class="empty"><h3>No active orders</h3><p>Reserve surplus food or pre-order for tomorrow.</p><a class="btn btn--primary" href="#/browse">Browse food</a></div>'
+      : '<div class="empty"><h3>No past orders yet</h3><p>Collected, cancelled and expired orders show here.</p></div>';
 
     return {
-      html: '<div class="page-head"><h1>My orders</h1></div>' + seg + (list.length ? '<div class="grid">' + cards + '</div>' : empty),
+      html: '<div class="page-head"><h1>My orders</h1><p>Show the pickup code at the counter and pay there.</p></div>' + seg + (list.length ? '<div class="list">' + rows + '</div>' : empty),
       after: () => {
         main.querySelectorAll('[data-otab]').forEach(b => b.addEventListener('click', () => { ui.ordersTab = b.dataset.otab; render(); }));
         main.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => {
@@ -545,33 +548,37 @@
     const reserved = sum(myOrd.filter(o => R.orderStatus(o, now) === 'reserved'));
     const collected = sum(myOrd.filter(o => o.status === 'collected'));
 
-    const stats = '<div class="stats">' +
-      '<div class="stat"><div class="stat__num">' + listed + '</div><div class="stat__label">Portions listed</div></div>' +
-      '<div class="stat"><div class="stat__num">' + reserved + '</div><div class="stat__label">Reserved</div></div>' +
-      '<div class="stat"><div class="stat__num">' + collected + '</div><div class="stat__label">Collected</div></div></div>';
+    // KPI: satu jalur dengan pemisah, bukan 3 kad berasingan
+    const kpis = '<div class="kpis" role="list">' +
+      '<div class="kpi" role="listitem"><div class="kpi__num">' + listed + '</div><div class="kpi__label">Portions listed</div></div>' +
+      '<div class="kpi" role="listitem"><div class="kpi__num">' + reserved + '</div><div class="kpi__label">Reserved</div></div>' +
+      '<div class="kpi" role="listitem"><div class="kpi__num">' + collected + '</div><div class="kpi__label">Collected</div></div></div>';
 
-    const pickup = '<section class="section card" aria-labelledby="pickup-h"><h2 id="pickup-h">Confirm pickup</h2>' +
-      '<p class="muted" style="font-size:.875rem;margin:4px 0 12px">Type the code the student shows you.</p>' +
+    // tugas utama cafe, jadi panel dibezakan supaya mata terus nampak
+    const pickup = '<section class="pickup" aria-labelledby="pickup-h"><h2 id="pickup-h">Confirm pickup</h2>' +
+      '<p>Type the code the student shows you.</p>' +
       '<form class="pickup-form" id="pickup-form" novalidate><label for="pickup-code" class="sr-only">Pickup code</label>' +
       '<input class="input" id="pickup-code" name="code" placeholder="SB-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" required>' +
       '<button class="btn btn--primary" type="submit">Confirm</button></form><div class="pickup-result" id="pickup-result" role="status" aria-live="polite"></div></section>';
 
+    // data-label: kat phone, jadual jadi rekod bertingkat & label ni keluar depan setiap nilai
     const queue = toCollect.length
       ? '<div class="table-wrap"><table class="table"><caption class="sr-only">Orders waiting for pickup</caption><thead><tr><th scope="col">Code</th><th scope="col">Item</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Amount</th><th scope="col">Collect by</th></tr></thead><tbody>' +
-        toCollect.map(o => '<tr><td><strong>' + o.code + '</strong></td><td>' + esc(o.itemName) + '</td><td class="num">' + o.qty + '</td><td class="num">' + rm(o.total) + '</td><td>' + time(o.collectBy) + '</td></tr>').join('') +
+        toCollect.map(o => '<tr><td class="is-primary mono" data-label="Code">' + o.code + '</td><td data-label="Item">' + esc(o.itemName) + '</td><td class="num" data-label="Qty">' + o.qty + '</td><td class="num strong" data-label="Amount">' + rm(o.total) + '</td><td data-label="Collect by">' + time(o.collectBy) + '</td></tr>').join('') +
         '</tbody></table></div>'
       : '<div class="empty"><h3>No orders waiting</h3><p>New reservations appear here.</p></div>';
 
     const listings = mine.length
       ? '<div class="table-wrap"><table class="table"><caption class="sr-only">Today\'s listings</caption><thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col" class="num">Price now</th><th scope="col" class="num">Left</th><th scope="col">Collect by</th></tr></thead><tbody>' +
-        mine.slice().sort((a, b) => new Date(a.collectBy) - new Date(b.collectBy)).map(l => '<tr><td>' + esc(l.name) + (l.type === 'mystery' ? ' <span class="chip chip--brand">Box</span>' : '') + '</td><td>' + listingChip(l, now) + '</td>' +
-          '<td class="num">' + rm(R.currentPrice(l, now).price) + '</td><td class="num">' + l.qtyLeft + ' / ' + l.qty + '</td><td>' + time(l.collectBy) + '</td></tr>').join('') +
+        mine.slice().sort((a, b) => new Date(a.collectBy) - new Date(b.collectBy)).map(l => '<tr><td class="is-primary" data-label="Item">' + esc(l.name) + (l.type === 'mystery' ? ' <span class="chip chip--brand" style="margin-left:6px">Box</span>' : '') + '</td><td data-label="Status">' + listingChip(l, now) + '</td>' +
+          '<td class="num strong" data-label="Price now">' + rm(R.currentPrice(l, now).price) + '</td><td class="num" data-label="Left">' + l.qtyLeft + ' / ' + l.qty + '</td><td data-label="Collect by">' + time(l.collectBy) + '</td></tr>').join('') +
         '</tbody></table></div>'
-      : '<div class="empty"><h3>Nothing listed today</h3><p><a href="#/cafe/add">Add surplus food</a></p></div>';
+      : '<div class="empty"><h3>Nothing listed today</h3><p>List surplus food before closing so students can reserve it.</p><a class="btn btn--primary" href="#/cafe/add">Add surplus food</a></div>';
 
     return {
-      html: '<div class="page-head"><h1>' + esc(me.name) + '</h1><p>' + dayLabel(now) + ', ' + time(now) + '</p></div>' + stats + pickup +
-        '<section class="section"><div class="section__head"><h2>Waiting for pickup</h2><span>' + toCollect.length + (toCollect.length === 1 ? ' order' : ' orders') + '</span></div>' + queue + '</section>' +
+      html: '<div class="page-head"><p class="eyebrow">' + dayLabel(now) + ', ' + time(now) + '</p><h1>' + esc(me.name) + '</h1><p>' + esc(me.location) + '</p></div>' + kpis +
+        '<div class="cafe-layout section">' + pickup +
+        '<section class="section"><div class="section__head"><h2>Waiting for pickup</h2><span>' + toCollect.length + (toCollect.length === 1 ? ' order' : ' orders') + '</span></div>' + queue + '</section></div>' +
         '<section class="section"><div class="section__head"><h2>Today\'s listings</h2><a href="#/cafe/add">Add food</a></div>' + listings + '</section>',
       after: () => {
         document.getElementById('pickup-form').addEventListener('submit', (e) => {
@@ -750,12 +757,12 @@
 
     const table = items.length
       ? '<div class="table-wrap"><table class="table"><caption class="sr-only">Pre-order demand</caption><thead><tr><th scope="col">Menu</th><th scope="col">Pickup</th><th scope="col">Orders</th><th scope="col" class="num">Booked</th><th scope="col" class="num">Cook</th></tr></thead><tbody>' +
-        items.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + dayLabel(p.pickupFrom) + ', ' + time(p.pickupFrom) + '</td><td>' + statusChip(p) + '</td>' +
-          '<td class="num">' + p.reservedQty + ' / ' + p.maxQty + '</td><td class="num cook">' + p.reservedQty + '</td></tr>').join('') +
+        items.map(p => '<tr><td class="is-primary" data-label="Menu">' + esc(p.name) + '</td><td data-label="Pickup">' + dayLabel(p.pickupFrom) + ', ' + time(p.pickupFrom) + '</td><td data-label="Orders">' + statusChip(p) + '</td>' +
+          '<td class="num" data-label="Booked">' + p.reservedQty + ' / ' + p.maxQty + '</td><td class="num cook" data-label="Cook">' + p.reservedQty + '</td></tr>').join('') +
         '</tbody></table></div>'
       : '<div class="empty"><h3>No pre-order menu yet</h3><p>Add tomorrow\'s menu below.</p></div>';
 
-    const form = '<section class="section card narrow" aria-labelledby="pre-h"><h2 id="pre-h" style="margin-bottom:12px">Add tomorrow\'s menu</h2>' +
+    const form = '<section class="section panel narrow" aria-labelledby="pre-h"><h2 id="pre-h" style="margin-bottom:12px">Add tomorrow\'s menu</h2>' +
       '<div class="error-summary" id="pre-errors" tabindex="-1" hidden style="margin-bottom:12px"></div>' +
       '<form class="form" id="pre-form" novalidate>' +
       '<div class="field" data-field="name"><label class="field__label" for="p-name">Menu name</label><input class="input" id="p-name" maxlength="60" autocomplete="off" placeholder="e.g. Nasi Lemak Ayam"></div>' +
@@ -767,8 +774,8 @@
       '<button type="submit" class="btn btn--primary btn--lg btn--block">Post menu</button></form></section>';
 
     return {
-      html: '<div class="page-head"><h1>Pre-orders</h1><p>Cook only what students have booked.</p></div>' +
-        '<div class="stats" style="grid-template-columns:1fr"><div class="stat"><div class="stat__num">' + totalCook + '</div><div class="stat__label">Portions to cook for upcoming pickups</div></div></div>' +
+      html: '<div class="page-head"><p class="eyebrow">Cook to order</p><h1>Pre-orders</h1><p>Cook only what students have booked.</p></div>' +
+        '<div class="kpis" style="grid-template-columns:1fr"><div class="kpi kpi--hero"><div class="kpi__num">' + totalCook + '</div><div class="kpi__label">Portions to cook for upcoming pickups</div></div></div>' +
         '<section class="section"><div class="section__head"><h2>Demand</h2><span>' + items.length + (items.length === 1 ? ' menu item' : ' menu items') + '</span></div>' + table + '</section>' + form,
       after: () => {
         const f = document.getElementById('pre-form');
