@@ -57,7 +57,7 @@ body {
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
-  overflow-wrap: anywhere; /* teks panjang wrap, tak terkeluar skrin */
+  overflow-wrap: break-word; /* teks panjang wrap, tak terkeluar skrin */
 }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.75rem; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
@@ -99,7 +99,7 @@ img { max-width: 100%; }
 }
 /* logo rasmi: guna fail asal, saiz ikut tinggi, nisbah kekal */
 .brand { display: flex; align-items: center; flex-shrink: 0; padding: 4px 2px; border-radius: 8px; }
-.brand img { height: 40px; width: auto; display: block; }
+.brand img { height: 32px; width: auto; display: block; }
 
 .role-switch {
   display: inline-flex; margin-left: auto;
@@ -193,9 +193,10 @@ a.row:focus-visible { outline-offset: -3px; border-radius: 0; }
 .row.is-disabled .row__name, .row.is-disabled .price__now { color: var(--text-muted); }
 
 /* law of proximity: nama+cafe satu group, harga satu group, info masa satu group */
+.row__info { min-width: 0; }
 .row__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); }
 .row__name { font-size: 1.0625rem; font-weight: 750; line-height: 1.3; }
-.row__cafe { color: var(--text-muted); font-size: .875rem; margin-top: 2px; }
+.row__cafe { color: var(--text-muted); font-size: .875rem; margin-top: 2px; text-wrap: pretty; }
 .row__meta {
   display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4);
   font-size: .875rem; color: var(--text-muted);
@@ -411,8 +412,8 @@ a.row:focus-visible { outline-offset: -3px; border-radius: 0; }
 .table .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .03em; }
 
 @media (max-width: 719px) {
-  /* header jadual sorok secara visual je (screen reader masih baca label setiap cell) */
-  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  /* header jadual sorok kat phone: setiap nilai dah ada label sendiri (data-label) */
+  .table thead { display: none; }
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
   .table tr { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
   .table tbody tr:last-child { border-bottom: 0; }
@@ -486,7 +487,7 @@ a.row:focus-visible { outline-offset: -3px; border-radius: 0; }
 
 /* ---------- phone kecil (320px) ---------- */
 @media (max-width: 359px) {
-  .brand img { height: 34px; }
+  .brand img { height: 28px; }
   .role-switch__btn { padding: 0 8px; font-size: .8125rem; }
   .demo-chip { padding: 0 8px; }
   .demo-chip__dot { display: none; }
@@ -501,7 +502,7 @@ a.row:focus-visible { outline-offset: -3px; border-radius: 0; }
 @media (min-width: 720px) {
   .topbar__inner { gap: var(--s3); padding: var(--s2) var(--s5); }
   .main { padding-left: var(--s5); padding-right: var(--s5); }
-  .brand img { height: 44px; }
+  .brand img { height: 36px; }
   .demo-chip__label { display: inline; }
   h1 { font-size: 2.25rem; }
   .sheet { margin: auto; border-radius: 18px; }
