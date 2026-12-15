@@ -14,7 +14,7 @@ The three features below were chosen through the group's weighted decision matri
 
 | Feature | What it does |
 | --- | --- |
-| Dynamic pricing | Each meal gets cheaper in up to 3 steps as collection time gets closer. The default steps (30%, 50%, 60%) come from our survey: 14 of 30 students wanted at least 50% off. |
+| Dynamic pricing | Each meal gets cheaper in up to 3 steps as collection time gets closer, up to a maximum of 60% off. The default steps (30%, 50%, 60%) come from our survey: 14 of 30 students wanted at least 50% off. Students see only the current price, not when or how much it will drop next. |
 | Mystery box | Cafes bundle mixed surplus items at one fixed price. |
 | Pre-order | Students order tomorrow's menu before a cutoff time, so cafes cook only what is booked. |
 
@@ -24,6 +24,13 @@ Supporting rules enforced by the system:
 - **Fair stock:** up to 5 portions per order, and never more than what is left.
 - **Pickup:** every order gets a unique code (for example `SB-7KQ4`). The cafe confirms it once, and a code cannot be used twice.
 - **No payment in the app:** students pay at the counter.
+- **Surplus only:** cafes can list food only in the last 3 hours before their closing time, and only food cooked at least 1 hour earlier. Collection must end by closing time. This stops SaveBite from being used to sell fresh food cheaply during the day.
+
+### Why students cannot see the price schedule
+
+If students knew exactly when prices drop, many would wait for the lowest price and stop buying at full price. To reduce this, the app hides the schedule from students and shows only: "Price may drop later, or sell out first. Reserve now to lock this price." Stock is limited, the price is locked when a student reserves, and the cafe decides when and how much each price drops. Cafes still see their full schedule when they list food.
+
+This lowers the risk but cannot remove it completely: the app has no student login, so it cannot track or limit individual students.
 
 ## How to use the demo
 

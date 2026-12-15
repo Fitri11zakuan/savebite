@@ -7,14 +7,15 @@
   'use strict';
 
   const R = root.SBRules;
-  const KEY = 'savebite-demo-v1';
+  const KEY = 'savebite-demo-v2'; // v2: peraturan waktu list + jadual harga disorok
   const MIN = 60 * 1000;
 
   // nama cafe ni rekaan, sample data je
+  // closesAt = waktu tutup (sample). Cafe boleh list makanan dalam 3 jam terakhir sebelum tutup
   const CAFES = [
-    { id: 'c1', name: 'Dapur Siswa', location: 'Near Library' },
-    { id: 'c2', name: 'Kafe Laman Ilmu', location: 'Faculty Block B' },
-    { id: 'c3', name: 'Selera Kolej', location: 'Residential College' }
+    { id: 'c1', name: 'Dapur Siswa', location: 'Near Library', closesAt: '21:30' },
+    { id: 'c2', name: 'Kafe Laman Ilmu', location: 'Faculty Block B', closesAt: '21:00' },
+    { id: 'c3', name: 'Selera Kolej', location: 'Residential College', closesAt: '22:00' }
   ];
   // cafe yang "login" bila tukar ke role Cafe
   const MY_CAFE_ID = 'c1';
@@ -66,15 +67,15 @@
       clock: { anchorReal: Date.now(), anchorDemo: t },
       listings: [
         { id: 'l1', cafeId: 'c1', type: 'meal', name: 'Nasi Ayam Penyet', originalPrice: 8, qty: 8, qtyLeft: 6,
-          cookedAt: at(-90), collectBy: at(120), drops: R.DEFAULT_DROPS.slice(), createdAt: at(-60) },
+          cookedAt: at(-90), collectBy: at(120), drops: R.DEFAULT_DROPS.slice(), createdAt: at(-25) },
         { id: 'l2', cafeId: 'c1', type: 'mystery', name: 'Mystery Box', price: 4, qty: 5, qtyLeft: 5,
-          note: 'Mix of 2 to 3 dishes from today\'s menu', cookedAt: at(-60), collectBy: at(90), drops: [], createdAt: at(-45) },
+          note: 'Mix of 2 to 3 dishes from today\'s menu', cookedAt: at(-80), collectBy: at(90), drops: [], createdAt: at(-15) },
         { id: 'l3', cafeId: 'c2', type: 'meal', name: 'Mee Goreng Mamak', originalPrice: 6, qty: 10, qtyLeft: 4,
-          cookedAt: at(-120), collectBy: at(60), drops: R.DEFAULT_DROPS.slice(), createdAt: at(-100) },
+          cookedAt: at(-120), collectBy: at(60), drops: R.DEFAULT_DROPS.slice(), createdAt: at(-50) },
         { id: 'l4', cafeId: 'c3', type: 'meal', name: 'Nasi Campur Set', originalPrice: 9, qty: 6, qtyLeft: 6,
-          cookedAt: at(-30), collectBy: at(150), drops: [{ minsBefore: 90, pct: 30 }, { minsBefore: 45, pct: 50 }], createdAt: at(-20) },
+          cookedAt: at(-85), collectBy: at(150), drops: [{ minsBefore: 90, pct: 30 }, { minsBefore: 45, pct: 50 }], createdAt: at(0) },
         { id: 'l5', cafeId: 'c2', type: 'mystery', name: 'Mystery Box', price: 3.5, qty: 4, qtyLeft: 2,
-          note: 'Rice with 2 side dishes', cookedAt: at(-80), collectBy: at(45), drops: [], createdAt: at(-70) }
+          note: 'Rice with 2 side dishes', cookedAt: at(-110), collectBy: at(45), drops: [], createdAt: at(-40) }
       ],
       preorders: [
         { id: 'p1', cafeId: 'c1', name: 'Nasi Lemak Ayam', price: 6, maxQty: 30, reservedQty: 12,
@@ -197,7 +198,7 @@
   // function untuk cafe tambah makanan lebihan
   function addListing(input) {
     const t = now();
-    const errors = R.validateListing(input, t);
+    const errors = R.validateListing(input, t, cafe(MY_CAFE_ID));
     if (errors.length) return { ok: false, errors: errors };
 
     const l = {

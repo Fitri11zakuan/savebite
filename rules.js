@@ -17,6 +17,12 @@
   const MAX_PRICE_DROPS = 3;
   // "ending soon" kalau tinggal kurang dari 30 minit
   const ENDING_SOON_MINUTES = 30;
+  // diskaun paling tinggi 60%, supaya tak berbaloi sangat tunggu sampai last minit
+  const MAX_DISCOUNT_PCT = 60;
+  // cafe hanya boleh list makanan lebihan dalam 3 jam terakhir sebelum tutup
+  const LISTING_WINDOW_MINUTES = 180;
+  // makanan mesti dah masak sekurang-kurangnya 1 jam (dah dijual tapi tak habis), bukan baru masak
+  const MIN_UNSOLD_MINUTES = 60;
   // default step harga turun, based on survey (14/30 orang nak diskaun 50% ke atas)
   const DEFAULT_DROPS = [
     { minsBefore: 120, pct: 30 },
@@ -57,6 +63,32 @@
 
   function isValidDate(d) {
     return d instanceof Date && !isNaN(d.getTime());
+  }
+
+  // function untuk format masa jadi "9:30 PM" (untuk mesej error)
+  function fmtTime(d) {
+    d = toDate(d);
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return h + ':' + m + ' ' + ap;
+  }
+
+  // function untuk dapat masa tutup cafe pada hari yang sama dengan "now"
+  // cafe.closesAt format "HH:MM", contoh "21:30"
+  function closingTime(cafe, now) {
+    const d = new Date(toDate(now));
+    const parts = String(cafe && cafe.closesAt || '').split(':').map(Number);
+    if (parts.length !== 2 || parts.some(n => !Number.isFinite(n))) return new Date(NaN);
+    d.setHours(parts[0], parts[1], 0, 0);
+    return d;
+  }
+
+  // function untuk dapat waktu cafe boleh list makanan hari ni: { start, end }
+  function listingWindow(cafe, now) {
+    const end = closingTime(cafe, now);
+    return { start: new Date(end.getTime() - LISTING_WINDOW_MINUTES * MIN), end: end };
   }
 
   // ---------- harga turun ikut masa ----------
@@ -111,10 +143,23 @@
   // ---------- validation: cafe tambah makanan lebihan ----------
 
   // function untuk validate form tambah makanan
+  // cafe = { closesAt: "HH:MM" } -> untuk check waktu list makanan lebihan
   // return array of { field, message }. Kosong = semua ok
-  function validateListing(input, now) {
+  function validateListing(input, now, cafe) {
     now = toDate(now);
     const errors = [];
+
+    // --- waktu list: 3 jam terakhir sebelum cafe tutup je ---
+    // supaya SaveBite tak jadi tempat jual murah makanan biasa waktu siang
+    const win = listingWindow(cafe, now);
+    if (!isValidDate(win.end)) {
+      errors.push({ field: 'window', message: 'This cafe has no closing time set.' });
+    } else if (now.getTime() < win.start.getTime() || now.getTime() >= win.end.getTime()) {
+      errors.push({
+        field: 'window',
+        message: 'Surplus food can only be listed from ' + fmtTime(win.start) + ' to ' + fmtTime(win.end) + ', the last 3 hours before your cafe closes.'
+      });
+    }
     const name = (input.name || '').trim();
 
     if (name.length < 2 || name.length > 60) {
@@ -146,6 +191,8 @@
       errors.push({ field: 'cookedAt', message: 'Cooked time cannot be in the future.' });
     } else if (!sameDay(cooked, now)) {
       errors.push({ field: 'cookedAt', message: 'Only food cooked today can be listed.' });
+    } else if ((now.getTime() - cooked.getTime()) / MIN < MIN_UNSOLD_MINUTES) {
+      errors.push({ field: 'cookedAt', message: 'Only food cooked at least 1 hour ago can be listed. SaveBite is for food that did not sell, not freshly cooked food.' });
     }
 
     if (!isValidDate(collectBy)) {
@@ -153,6 +200,8 @@
     } else {
       if (collectBy.getTime() <= now.getTime()) {
         errors.push({ field: 'collectBy', message: 'Collection time must be later than now.' });
+      } else if (isValidDate(win.end) && collectBy.getTime() > win.end.getTime()) {
+        errors.push({ field: 'collectBy', message: 'Collection must end by your closing time (' + fmtTime(win.end) + ').' });
       }
       if (isValidDate(cooked)) {
         const held = (collectBy.getTime() - cooked.getTime()) / MIN;
@@ -177,8 +226,8 @@
       let lastPct = 0;
       const seenMins = {};
       for (const d of sorted) {
-        if (!isWholeNumber(d.pct) || d.pct < 5 || d.pct > 90) {
-          errors.push({ field: 'drops', message: 'Each discount must be a whole number from 5% to 90%.' });
+        if (!isWholeNumber(d.pct) || d.pct < 5 || d.pct > MAX_DISCOUNT_PCT) {
+          errors.push({ field: 'drops', message: 'Each discount must be a whole number from 5% to ' + MAX_DISCOUNT_PCT + '%.' });
           break;
         }
         if (!isWholeNumber(d.minsBefore) || d.minsBefore < 10 || d.minsBefore > MAX_HOLD_MINUTES) {
@@ -329,7 +378,8 @@
 
   const SBRules = {
     MAX_HOLD_MINUTES, MAX_QTY_PER_ORDER, MAX_PRICE_DROPS, ENDING_SOON_MINUTES, DEFAULT_DROPS,
-    dateKey, sameDay, roundPrice,
+    MAX_DISCOUNT_PCT, LISTING_WINDOW_MINUTES, MIN_UNSOLD_MINUTES,
+    dateKey, sameDay, roundPrice, fmtTime, closingTime, listingWindow,
     currentPrice, listingStatus, isReservable,
     validateListing, validateReservation,
     validatePreorderItem, preorderStatus, validatePreorderReservation,

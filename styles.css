@@ -242,26 +242,6 @@ a.row:focus-visible { outline-offset: -3px; border-radius: 0; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4) var(--s5); }
 .panel h2 { margin-bottom: var(--s2); }
 
-/* jadual harga turun: garis masa menegak */
-.schedule { list-style: none; margin: 0; padding: 0; }
-.schedule li {
-  position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s2);
-  padding: var(--s3) 0 var(--s3) var(--s6); font-size: .9375rem;
-}
-.schedule li::before {
-  content: ""; position: absolute; left: 5px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
-  border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface);
-}
-.schedule li::after {
-  content: ""; position: absolute; left: 9px; top: calc(50% + 7px); bottom: calc(-50% + 7px); width: 2px; background: var(--border);
-}
-.schedule li:last-child::after { display: none; }
-.schedule__when { color: var(--text-muted); }
-.schedule__price { font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; }
-.schedule li.is-current::before { border-color: var(--accent); background: var(--accent); }
-.schedule li.is-current .schedule__when, .schedule li.is-current .schedule__price { color: var(--accent); font-weight: 800; }
-.schedule li.is-past { color: var(--text-muted); }
-.schedule li.is-past .schedule__price { text-decoration: line-through; font-weight: 600; }
 
 /* ---------- qty stepper ---------- */
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }

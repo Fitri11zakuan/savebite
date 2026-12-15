@@ -269,7 +269,7 @@
     const isBox = l.type === 'mystery';
     const was = !isBox && p.pct > 0 ? '<div class="price__was">' + rm(l.originalPrice) + '</div>' : '';
     const label = isBox ? '<span class="chip chip--brand">Mystery box</span>' : (p.pct > 0 ? '<span class="chip chip--accent">' + p.pct + '% off</span>' : '');
-    const next = !isBox && p.nextDrop ? '<p class="next-drop">' + ICON.drop + 'Drops to ' + p.nextDrop.pct + '% off at ' + time(p.nextDrop.at) + '</p>' : '';
+    // student tak nampak bila harga turun next (elak tunggu last minit). Jadual tu untuk cafe je
 
     return '<a class="row" href="#/item/' + esc(l.id) + '">' +
       '<div class="row__top"><div class="row__info"><h2 class="row__name">' + esc(l.name) + '</h2>' +
@@ -278,7 +278,7 @@
       '<div class="row__body"><div class="row__meta"><span>Cooked <strong>' + time(l.cookedAt) + '</strong></span>' +
       '<span>Collect by <strong>' + time(l.collectBy) + '</strong></span>' +
       '<span><strong>' + l.qtyLeft + '</strong> left</span></div>' +
-      '<div class="row__tags">' + label + listingChip(l, now) + '</div>' + next + '</div>' +
+      '<div class="row__tags">' + label + listingChip(l, now) + '</div></div>' +
       '</a>';
   }
 
@@ -300,7 +300,7 @@
       : '<div class="empty"><h3>Nothing available right now</h3><p>Cafes list surplus food near closing time. Check again later, or pre-order for tomorrow.</p><a class="btn btn--secondary" href="#/preorder">Pre-order for tomorrow</a></div>';
 
     return {
-      html: '<div class="page-head"><p class="eyebrow">' + dayLabel(now) + ' · ' + items.length + ' available</p><h1>Surplus food near you</h1><p>Prices drop as collection time gets closer.</p></div>' + seg + list,
+      html: '<div class="page-head"><p class="eyebrow">' + dayLabel(now) + ' · ' + items.length + ' available</p><h1>Surplus food near you</h1><p>Prices may drop near closing, while stock lasts.</p></div>' + seg + list,
       after: () => main.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
         ui.filter = b.dataset.filter; render();
       }))
@@ -330,24 +330,11 @@
     const qty = Math.max(1, Math.min(ui.qty[id] || 1, max || 1));
     ui.qty[id] = qty;
 
-    // jadual harga turun (feature #1 dalam matrix)
-    let schedule = '';
-    if (!isBox && l.drops.length) {
-      const collect = new Date(l.collectBy).getTime();
-      const steps = [{ at: null, pct: 0 }].concat(l.drops.slice().sort((a, b) => b.minsBefore - a.minsBefore)
-        .map(d => ({ at: new Date(collect - d.minsBefore * 60000), pct: d.pct })));
-      schedule = '<section class="panel" aria-labelledby="sched-h"><h2 id="sched-h">Price schedule</h2><ul class="schedule">' +
-        steps.map((s, i) => {
-          const start = s.at ? s.at.getTime() : 0;
-          const nextStart = steps[i + 1] ? steps[i + 1].at.getTime() : Infinity;
-          const t = now.getTime();
-          const cls = t >= start && t < nextStart ? 'is-current' : (t >= nextStart ? 'is-past' : '');
-          const when = s.at ? 'From ' + time(s.at) : 'Listed price';
-          const tag = cls === 'is-current' ? ' <span class="sr-only">(current)</span>' : '';
-          return '<li class="' + cls + '"><span class="schedule__when">' + when + tag + '</span><span class="schedule__price">' +
-            rm(R.roundPrice(l.originalPrice * (1 - s.pct / 100))) + (s.pct ? ' · ' + s.pct + '% off' : '') + '</span></li>';
-        }).join('') + '</ul></section>';
-    }
+    // jadual harga turun TAK ditunjuk kat student: dia nampak harga sekarang je.
+    // kalau student tahu bila harga turun, semua orang tunggu last minit (jualan cafe jatuh)
+    const priceNote = !isBox
+      ? '<p class="next-drop">' + ICON.drop + 'Price may drop later, or sell out first. Reserve now to lock this price.</p>'
+      : '';
 
     const info = '<section class="section" style="margin-top:8px" aria-labelledby="info-h"><h2 id="info-h" class="sr-only">Food details</h2><dl class="dl">' +
       '<dt>Cafe</dt><dd>' + esc(c.name) + '</dd>' +
@@ -360,7 +347,7 @@
       (isBox ? '<p>' + esc(l.note || 'A surprise mix of today\'s surplus dishes.') + '</p>' : '<p>' + esc(c.name) + '</p>') + '</div>' +
       '<div class="detail-price"><span class="price__now">' + rm(p.price) + '</span>' +
       (!isBox && p.pct ? '<span class="price__was">' + rm(l.originalPrice) + '</span>' : '') + '</div>' +
-      (!isBox && p.nextDrop ? '<p class="next-drop">' + ICON.drop + 'Drops to ' + p.nextDrop.pct + '% off at ' + time(p.nextDrop.at) + '</p>' : '') +
+      priceNote +
       '<div class="detail-tags">' + (!isBox && p.pct ? '<span class="chip chip--accent">' + p.pct + '% off now</span>' : '') +
       (isBox ? '<span class="chip chip--brand">Fixed price</span>' : '') + listingChip(l, now) + '</div></div>';
 
@@ -373,7 +360,7 @@
 
     return {
       cta: ok,
-      html: back + '<div class="detail-layout"><div>' + head + info + '</div><div>' + schedule + cta + '</div></div>',
+      html: back + '<div class="detail-layout"><div>' + head + info + '</div><div>' + cta + '</div></div>',
       after: () => {
         wireStepper(id, max, p.price, 'reserve-btn', 'Reserve');
         const btn = document.getElementById('reserve-btn');
@@ -650,22 +637,26 @@
       '<option value="' + m + '"' + (d.minsBefore === m ? ' selected' : '') + '>' + (m >= 60 && m % 60 === 0 ? (m / 60) + ' h' : (m > 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min')) + ' before</option>').join('');
     return '<div class="drop-row" data-drop="' + i + '">' +
       '<div class="field"><label class="field__label" for="drop-m-' + i + '">Starts</label><select class="select" id="drop-m-' + i + '">' + opts + '</select></div>' +
-      '<div class="field"><label class="field__label" for="drop-p-' + i + '">Discount %</label><input class="input" id="drop-p-' + i + '" type="number" inputmode="numeric" min="5" max="90" step="1" value="' + d.pct + '"></div>' +
+      '<div class="field"><label class="field__label" for="drop-p-' + i + '">Discount %</label><input class="input" id="drop-p-' + i + '" type="number" inputmode="numeric" min="5" max="' + R.MAX_DISCOUNT_PCT + '" step="1" value="' + d.pct + '"></div>' +
       '<button type="button" class="icon-btn" data-remove-drop="' + i + '" aria-label="Remove price drop ' + (i + 1) + '">' + ICON.close + '</button></div>';
   }
 
   // SKRIN: cafe tambah makanan lebihan
   function viewCafeAdd() {
     const now = S.now();
-    // default: masak sejam lepas, collect 2 jam lagi
+    const me = S.cafe(S.MY_CAFE_ID);
+    const win = R.listingWindow(me, now);
+    const open = now >= win.start && now < win.end;
+    // default: masak sejam lepas, collect 2 jam lagi (tapi tak lepas waktu tutup)
     const cooked = new Date(now.getTime() - 60 * 60000);
-    const collect = new Date(now.getTime() + 120 * 60000);
+    const collect = new Date(Math.min(now.getTime() + 120 * 60000, win.end.getTime()));
     let drops = R.DEFAULT_DROPS.map(d => Object.assign({}, d));
 
     const html = '<div class="narrow"><a class="back" href="#/cafe">' + ICON.back + 'Today</a>' +
       '<div class="page-head"><h1>Add surplus food</h1><p>Students see it right away.</p></div>' +
       '<div class="error-summary" id="add-errors" tabindex="-1" hidden></div>' +
       '<form class="form" id="add-form" novalidate>' +
+      '<div class="field" data-field="window"><div class="notice ' + (open ? '' : 'notice--warning') + '">Listing hours today: <strong>' + time(win.start) + ' to ' + time(win.end) + '</strong> (last 3 hours before closing). Only food cooked at least 1 hour ago can be listed.</div></div>' +
       '<fieldset class="field" data-field="type" style="border:0;padding:0;margin:0"><legend class="field__label" style="margin-bottom:6px">Type</legend><div class="type-toggle">' +
       '<label><input type="radio" name="type" value="meal" checked><strong>Meal</strong><span>Price drops near closing</span></label>' +
       '<label><input type="radio" name="type" value="mystery"><strong>Mystery box</strong><span>Mixed items, fixed price</span></label></div></fieldset>' +
@@ -677,7 +668,7 @@
       '<div class="field" data-field="collectBy"><label class="field__label" for="f-collect">Collect by</label><input class="input" id="f-collect" type="time" value="' + hhmm(collect) + '"></div></div>' +
       '<p class="field__hint">Food safety: collection must end within 4 hours of cooking, on the same day.</p>' +
       '<fieldset class="field" data-field="drops" id="drops-field" style="border:0;padding:0;margin:0"><legend class="field__label">Price drops</legend>' +
-      '<p class="field__hint" style="margin-bottom:8px">Up to 3. Each drop must be bigger than the last.</p><div class="drops" id="drops"></div>' +
+      '<p class="field__hint" style="margin-bottom:8px">Up to 3, max ' + R.MAX_DISCOUNT_PCT + '% off. Each drop must be bigger than the last. Students only see the current price, not this schedule.</p><div class="drops" id="drops"></div>' +
       '<button type="button" class="btn btn--ghost" id="add-drop" style="align-self:flex-start">Add price drop</button></fieldset>' +
       '<button type="submit" class="btn btn--primary btn--lg btn--block">Post listing</button></form></div>';
 
@@ -704,7 +695,7 @@
         document.getElementById('add-drop').addEventListener('click', () => {
           drops = readDrops();
           const last = drops[drops.length - 1];
-          drops.push({ minsBefore: last ? Math.max(15, last.minsBefore - 30) : 60, pct: last ? Math.min(90, (last.pct || 0) + 10) : 30 });
+          drops.push({ minsBefore: last ? Math.max(15, last.minsBefore - 30) : 60, pct: last ? Math.min(R.MAX_DISCOUNT_PCT, (last.pct || 0) + 10) : 30 });
           drawDrops();
         });
 
